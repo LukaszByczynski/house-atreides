@@ -42,3 +42,10 @@ o.bind("SUPER + SHIFT + V", "nvibrant on", "nvibrant 0 0 0 0 0 256")
 -- the key for nvibrant off.
 hl.unbind("SUPER + SHIFT + C")
 o.bind("SUPER + SHIFT + C", "nvibrant off", "nvibrant")
+-- strata-installer: file-manager start
+hl.unbind("SUPER + SHIFT + F")
+hl.unbind("SUPER + ALT + SHIFT + F")
+o.bind("SUPER + SHIFT + F", "File manager", { launch = "/usr/bin/strata" })
+o.bind("SUPER + ALT + SHIFT + F", "File manager (cwd)",
+  "uwsm-app -- /usr/bin/strata \"$(omarchy-cmd-terminal-cwd)\"")
+-- strata-installer: file-manager end
