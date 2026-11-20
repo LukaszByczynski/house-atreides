@@ -13,11 +13,21 @@ o.window("steam", { no_initial_focus = true })
 o.window({ class = "steam", title = "^(notificationtoasts).*" }, { no_focus = true })
 o.window("steam_app_.*", { idle_inhibit = "fullscreen" })
 o.window({ initial_class = "^(steam).*" }, { idle_inhibit = "fullscreen" })
-
+o.window("mpv", {float = true})
 -- Custom layout: Slack is always the left column, 30% wide; every other
 -- window shares the right 70%, stacked top to bottom.
 local SLACK_RATIO = 0.3
+-- SUPER+J (togglesplit) moves Slack between the left column and the top row.
+-- Alone, Slack fills the whole area.
+local slack_on_top = false
 hl.layout.register("slack_left", {
+  layout_msg = function(ctx, msg)
+    if msg == "togglesplit" then
+      slack_on_top = not slack_on_top
+      return true
+    end
+    return false
+  end,
   recalculate = function(ctx)
     local slack, rest = nil, {}
     for _, target in ipairs(ctx.targets) do
@@ -29,25 +39,35 @@ hl.layout.register("slack_left", {
     end
 
     if not slack then
+      -- No Slack: SUPER+J flips between a row and a column of windows.
+      local a = ctx.area
       for i, target in ipairs(rest) do
-        target:place(ctx:row(i, #rest))
+        if slack_on_top then
+          target:place({ x = a.x, y = a.y + (i - 1) * a.h / #rest, w = a.w, h = a.h / #rest })
+        else
+          target:place({ x = a.x + (i - 1) * a.w / #rest, y = a.y, w = a.w / #rest, h = a.h })
+        end
       end
       return
     end
 
-    local left = ctx:split(ctx.area, "left", SLACK_RATIO)
-    slack:place(left)
+    local a = ctx.area
     if #rest == 0 then
+      slack:place(a)
       return
     end
-    local right = {
-      x = ctx.area.x + left.w,
-      y = ctx.area.y,
-      w = ctx.area.w - left.w,
-      h = ctx.area.h,
-    }
-    for i, target in ipairs(rest) do
-      target:place({ x = right.x, y = right.y + (i - 1) * right.h / #rest, w = right.w, h = right.h / #rest })
+    if slack_on_top then
+      local h = a.h * SLACK_RATIO
+      slack:place({ x = a.x, y = a.y, w = a.w, h = h })
+      for i, target in ipairs(rest) do
+        target:place({ x = a.x + (i - 1) * a.w / #rest, y = a.y + h, w = a.w / #rest, h = a.h - h })
+      end
+    else
+      local w = a.w * SLACK_RATIO
+      slack:place({ x = a.x, y = a.y, w = w, h = a.h })
+      for i, target in ipairs(rest) do
+        target:place({ x = a.x + w, y = a.y + (i - 1) * a.h / #rest, w = a.w - w, h = a.h / #rest })
+      end
     end
   end,
 })
